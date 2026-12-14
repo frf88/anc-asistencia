@@ -321,6 +321,7 @@
     const avisos = [];
     const dup = [];
     const sinHorario = [];   // areas que existen pero no tienen la semana cargada
+    const paraGuardar = [];  // horarios a archivar en la base
 
     for (const clave of CLAVES) {
       const titulo = D.fuentes[clave].titulo;
@@ -338,10 +339,13 @@
       }
       if (r.candidatos.length > 1) dup.push({ clave, titulo, cands: r.candidatos });
       const i = Math.min(bloqueElegido[clave] || 0, r.candidatos.length - 1);
-      ms.push(matriz(clave, r.candidatos[i]));
+      const m = matriz(clave, r.candidatos[i]);
+      ms.push(m);
+      paraGuardar.push({ clave, bloque: r.candidatos[i], fechas: m.fechas });
     }
 
     ultimo = ms;
+    guardarTurnos(paraGuardar);
     let h = '';
     for (const d of dup) {
       h += '<div class="rec alerta"><h4>' + d.titulo + ': la semana está cargada ' + d.cands.length
@@ -411,6 +415,38 @@
     });
   }
 
+  /* ---------------- guardar en la base ---------------- */
+
+  const PAGINA = (window.SOLO_AREAS || []).join(',') || 'todas';
+
+  // Las marcas se guardan apenas se lee el archivo, antes de cruzarlas con nada:
+  // asi quedan archivadas aunque la planilla de horarios todavia no este cargada.
+  async function guardarMarcas(est) {
+    if (!window.GUARDAR) return;
+    const sp = document.createElement('span');
+    sp.textContent = ' · guardando en la base…';
+    est.appendChild(sp);
+    try {
+      const r = await window.GUARDAR.marcaciones(bio, PAGINA);
+      sp.textContent = ' · guardado: ' + r.marcas + ' marcas de ' + r.empleados + ' personas';
+    } catch (e) {
+      sp.className = 'gu-mal';
+      sp.textContent = ' · NO se pudo guardar en la base (' + e.message + ')';
+    }
+  }
+
+  // La foto del horario planificado de esta semana, como la decia la planilla hoy.
+  async function guardarTurnos(lista) {
+    if (!window.GUARDAR) return;
+    for (const g of lista) {
+      try {
+        await window.GUARDAR.turnos(g.clave, g.bloque, g.fechas, indice(g.clave));
+      } catch (e) {
+        console.warn('no se pudo guardar el horario de ' + g.clave + ': ' + e.message);
+      }
+    }
+  }
+
   /* ---------------- entrada de archivos ---------------- */
 
   function semanasDe(b) {
@@ -453,6 +489,7 @@
     est.innerHTML = 'Leído: <b>' + Object.keys(bio.empleados).length + '</b> empleados · formato '
       + bio.formatos.join(' + ') + ' · corte '
       + (bio.corte ? bio.corte.fecha.split('-').reverse().join('/') + ' ' + bio.corte.hora : 'desconocido');
+    guardarMarcas(est);
 
     const sel = $('semana');
     sel.innerHTML = sem.map((s) => '<option value="' + s.semana + '"'

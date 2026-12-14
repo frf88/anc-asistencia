@@ -297,3 +297,6 @@ td.naranja .prog, td.naranja .sub, td.naranja .d { color: var(--marron-t); opaci
   .tb th, .tb td { padding: 4px; }
   .tb td.emp { font-size: 11.5px; }
 }
+
+/* aviso de que no se pudo guardar en la base */
+.gu-mal { color: #b3261e; font-weight: 500; }
