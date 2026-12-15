@@ -6,27 +6,25 @@
 (function () {
   'use strict';
 
-  const URL_BASE = 'https://fofzqhxrqcdvckxqkoun.supabase.co/rest/v1';
-  const CLAVE = 'sb_publishable_8KGGiy-HhUs0IO85RrVrVg_JAb3eX6d';
+  const URL_BASE = 'https://kycvztcmhvxgcrhgunvl.supabase.co/rest/v1';
+  const CLAVE = 'sb_publishable_gNLnQDpylrt2QJ-wAaXyvA_fmRMGXdO';
   const LOTE = 500;
 
-  function cabeceras(resolucion) {
-    return {
-      'apikey': CLAVE,
-      'Authorization': 'Bearer ' + CLAVE,
-      'Content-Type': 'application/json',
-      'Prefer': 'return=minimal,resolution=' + resolucion,
-    };
-  }
-
-  // Manda las filas en lotes. 'ignore' no toca lo ya guardado, 'merge' lo actualiza.
-  async function mandar(tabla, filas, resolucion) {
+  // Se mandan inserts pelados, sin "resolution": esa cabecera obliga al servidor
+  // a leer la tabla y la clave publica no tiene permiso de lectura. De los
+  // repetidos se encarga un trigger en la base, que los descarta en silencio.
+  async function mandar(tabla, filas) {
     let n = 0;
     for (let i = 0; i < filas.length; i += LOTE) {
       const lote = filas.slice(i, i + LOTE);
       const r = await fetch(URL_BASE + '/' + tabla, {
         method: 'POST',
-        headers: cabeceras(resolucion === 'merge' ? 'merge-duplicates' : 'ignore-duplicates'),
+        headers: {
+          'apikey': CLAVE,
+          'Authorization': 'Bearer ' + CLAVE,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=minimal',
+        },
         body: JSON.stringify(lote),
       });
       if (!r.ok) throw new Error(tabla + ': ' + r.status + ' ' + (await r.text()).slice(0, 300));
@@ -45,7 +43,7 @@
       corte_fecha: bio.corte ? bio.corte.fecha : null,
       corte_hora: bio.corte ? bio.corte.hora : null,
       pagina: pagina || null,
-    })), 'ignore');
+    })));
 
     const filas = [];
     for (const id of Object.keys(bio.empleados)) {
@@ -62,7 +60,7 @@
         }
       }
     }
-    const n = await mandar('marcaciones', filas, 'ignore');
+    const n = await mandar('marcaciones', filas);
     return { marcas: n, empleados: Object.keys(bio.empleados).length };
   }
 
@@ -88,7 +86,7 @@
       });
     }
     if (!filas.length) return 0;
-    return mandar('turnos', filas, 'merge');
+    return mandar('turnos', filas);
   }
 
   window.GUARDAR = { marcaciones: guardarMarcaciones, turnos: guardarTurnos };
