@@ -62,7 +62,8 @@ window.DATOS = {
     { id: '52', area: 'cocina', nombre: 'Fabricio' },
     { id: '53', area: 'cocina', nombre: 'José',      alias: ['Jose'] },
     { id: '54', area: 'cocina', nombre: 'Israel' },
-    { id: '15', area: 'cocina', nombre: 'Mauricio', alias: ['Mauricio Mendez', 'Mauricio Méndez'] },
+    // En las planillas de horarios de cocina figura como "Juan".
+    { id: '15', area: 'cocina', nombre: 'Mauricio', alias: ['Mauricio Mendez', 'Mauricio Méndez', 'Juan'] },
 
     // ---- omuH ----
     { id: '25', area: 'omuh', nombre: 'Silvana' },
